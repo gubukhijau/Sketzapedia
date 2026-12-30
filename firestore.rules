@@ -1,0 +1,233 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Security Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'tutorial.cs4@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        isBootstrappedAdmin() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isValidStr(data.email, 180)
+        && isValidStr(data.displayName, 120)
+        && data.role in ['super_admin', 'editor']
+        && isValidStr(data.createdAt, 40)
+        && isValidStr(data.updatedAt, 40);
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['id', 'slug', 'name', 'description', 'order', 'isPublished', 'updatedAt'])
+        && isValidStr(data.id, 80)
+        && isValidStr(data.slug, 80)
+        && isValidStr(data.name, 120)
+        && isValidStr(data.description, 500)
+        && data.order is number
+        && data.isPublished is bool
+        && isValidStr(data.updatedAt, 40);
+    }
+
+    function isValidTool(data) {
+      return data.keys().hasAll(['id', 'slug', 'title', 'shortDescription', 'categoryId', 'isPublished', 'updatedAt'])
+        && isValidStr(data.id, 80)
+        && isValidStr(data.slug, 100)
+        && isValidStr(data.title, 140)
+        && isValidStr(data.shortDescription, 300)
+        && isValidStr(data.categoryId, 80)
+        && data.isPublished is bool
+        && isValidStr(data.updatedAt, 40);
+    }
+
+    function isValidArticle(data) {
+      return data.keys().hasAll(['id', 'slug', 'title', 'excerpt', 'content', 'status', 'updatedAt'])
+        && isValidStr(data.id, 100)
+        && isValidStr(data.slug, 140)
+        && isValidStr(data.title, 200)
+        && isValidStr(data.excerpt, 450)
+        && isValidStr(data.content, 30000)
+        && data.status in ['draft', 'published', 'scheduled']
+        && isValidStr(data.updatedAt, 40);
+    }
+
+    function isValidPage(data) {
+      return data.keys().hasAll(['id', 'slug', 'title', 'content', 'isPublished', 'updatedAt'])
+        && isValidStr(data.id, 80)
+        && isValidStr(data.slug, 80)
+        && isValidStr(data.title, 160)
+        && isValidStr(data.content, 25000)
+        && data.isPublished is bool
+        && isValidStr(data.updatedAt, 40);
+    }
+
+    function isValidFaq(data) {
+      return data.keys().hasAll(['id', 'question', 'answer', 'scope', 'order', 'isPublished'])
+        && isValidStr(data.id, 80)
+        && isValidStr(data.question, 300)
+        && isValidStr(data.answer, 2000)
+        && isValidStr(data.scope, 80)
+        && data.order is number
+        && data.isPublished is bool;
+    }
+
+    function isValidNavItem(data) {
+      return data.keys().hasAll(['id', 'label', 'path', 'location', 'order', 'isVisible'])
+        && isValidStr(data.id, 80)
+        && isValidStr(data.label, 60)
+        && isValidStr(data.path, 200)
+        && data.location in ['header', 'footer_main', 'footer_legal']
+        && data.order is number
+        && data.isVisible is bool;
+    }
+
+    function isValidMedia(data) {
+      return data.keys().hasAll(['id', 'title', 'url', 'altText', 'uploadedBy', 'createdAt'])
+        && isValidStr(data.id, 100)
+        && isValidStr(data.title, 160)
+        && isValidStr(data.url, 600)
+        && isValidStr(data.altText, 220)
+        && isValidStr(data.uploadedBy, 128)
+        && isValidStr(data.createdAt, 40);
+    }
+
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['name', 'email', 'subject', 'message', 'createdAt'])
+        && data.keys().hasOnly(['name', 'email', 'subject', 'message', 'createdAt'])
+        && isValidStr(data.name, 120) && data.name.size() >= 1
+        && isValidStr(data.email, 180) && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+        && isValidStr(data.subject, 180) && data.subject.size() >= 1
+        && isValidStr(data.message, 3000) && data.message.size() >= 5
+        && isValidStr(data.createdAt, 40);
+    }
+
+    // --- Collection Rules ---
+
+    // Admins (strictly isolated)
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isVerified() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isBootstrappedAdmin() && request.auth.uid == uid && isValidAdminUser(incoming());
+      allow update: if isValidId(uid) && isAdmin() && isValidAdminUser(incoming());
+      allow delete: if false;
+    }
+
+    // Categories (public read published only, admin write)
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (resource.data.isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isAdmin();
+      allow create, update: if isValidId(categoryId) && isAdmin() && isValidCategory(incoming());
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // Tools (public read published only, admin write)
+    match /tools/{toolId} {
+      allow get: if isValidId(toolId) && (resource.data.isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isAdmin();
+      allow create, update: if isValidId(toolId) && isAdmin() && isValidTool(incoming());
+      allow delete: if isValidId(toolId) && isAdmin();
+    }
+
+    // Articles (public read published only, admin write)
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (resource.data.status == 'published' || isAdmin());
+      allow list: if resource.data.status == 'published' || isAdmin();
+      allow create, update: if isValidId(articleId) && isAdmin() && isValidArticle(incoming());
+      allow delete: if isValidId(articleId) && isAdmin();
+    }
+
+    // Static / Legal Pages
+    match /pages/{pageId} {
+      allow get: if isValidId(pageId) && (resource.data.isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isAdmin();
+      allow create, update: if isValidId(pageId) && isAdmin() && isValidPage(incoming());
+      allow delete: if isValidId(pageId) && isAdmin();
+    }
+
+    // FAQs
+    match /faqs/{faqId} {
+      allow get: if isValidId(faqId) && (resource.data.isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isAdmin();
+      allow create, update: if isValidId(faqId) && isAdmin() && isValidFaq(incoming());
+      allow delete: if isValidId(faqId) && isAdmin();
+    }
+
+    // Navigation Menu
+    match /navigation/{navId} {
+      allow get: if isValidId(navId) && (resource.data.isVisible == true || isAdmin());
+      allow list: if resource.data.isVisible == true || isAdmin();
+      allow create, update: if isValidId(navId) && isAdmin() && isValidNavItem(incoming());
+      allow delete: if isValidId(navId) && isAdmin();
+    }
+
+    // Media Library (public read URL metadata, admin write)
+    match /media/{mediaId} {
+      allow get, list: if isAdmin();
+      allow create, update: if isValidId(mediaId) && isAdmin() && isValidMedia(incoming());
+      allow delete: if isValidId(mediaId) && isAdmin();
+    }
+
+    // Global Site, AdSense & Analytics Settings (public get of main doc, admin write)
+    match /site_settings/{settingId} {
+      allow get: if settingId == 'main' || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(settingId) && isAdmin();
+      allow delete: if false;
+    }
+
+    match /adsense_settings/{settingId} {
+      allow get: if settingId == 'main' || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(settingId) && isAdmin();
+      allow delete: if false;
+    }
+
+    match /analytics_settings/{settingId} {
+      allow get: if settingId == 'main' || isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(settingId) && isAdmin();
+      allow delete: if false;
+    }
+
+    // Public Contact Messages (create-only validated for visitors, read/delete strictly admin)
+    match /contact_messages/{messageId} {
+      allow create: if isValidId(messageId) && isValidContactMessage(incoming());
+      allow get, list, delete: if isAdmin();
+      allow update: if false;
+    }
+  }
+}

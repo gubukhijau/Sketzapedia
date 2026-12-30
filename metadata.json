@@ -1,0 +1,6 @@
+{
+  "name": "SKETZAPEDIA",
+  "description": "Platform 20 online tools gratis untuk bisnis, konstruksi, desain, marketing, dan kebutuhan sehari-hari di Indonesia.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

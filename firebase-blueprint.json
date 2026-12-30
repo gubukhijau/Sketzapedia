@@ -1,0 +1,217 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized CMS administrator account record",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "editor"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Tool directory category",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "shortName": { "type": "string", "maxLength": 60 },
+        "description": { "type": "string", "maxLength": 500 },
+        "order": { "type": "number" },
+        "isPublished": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "name", "description", "order", "isPublished", "updatedAt"]
+    },
+    "Tool": {
+      "title": "Tool",
+      "description": "Online tool metadata, methodology, FAQ, and SEO configuration",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "maxLength": 100, "pattern": "^[a-z0-9\\-]+$" },
+        "number": { "type": "string", "maxLength": 10 },
+        "title": { "type": "string", "maxLength": 140 },
+        "shortDescription": { "type": "string", "maxLength": 300 },
+        "intro": { "type": "string", "maxLength": 1500 },
+        "categoryId": { "type": "string", "maxLength": 80 },
+        "isPopular": { "type": "boolean" },
+        "isFeatured": { "type": "boolean" },
+        "isRecent": { "type": "boolean" },
+        "isPublished": { "type": "boolean" },
+        "formulaNote": { "type": "string", "maxLength": 1500 },
+        "exampleUsage": { "type": "string", "maxLength": 1500 },
+        "assumptions": { "type": "string", "maxLength": 1500 },
+        "seoTitle": { "type": "string", "maxLength": 160 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "title", "shortDescription", "categoryId", "isPublished", "updatedAt"]
+    },
+    "Article": {
+      "title": "Article",
+      "description": "Original educational blog article managed in CMS",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "maxLength": 140, "pattern": "^[a-z0-9\\-]+$" },
+        "title": { "type": "string", "maxLength": 200 },
+        "excerpt": { "type": "string", "maxLength": 450 },
+        "content": { "type": "string", "maxLength": 30000 },
+        "categoryId": { "type": "string", "maxLength": 80 },
+        "featuredImage": { "type": "string", "maxLength": 500 },
+        "imageAlt": { "type": "string", "maxLength": 200 },
+        "author": { "type": "string", "maxLength": 120 },
+        "readTimeMinutes": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "published", "scheduled"] },
+        "publishedAt": { "type": "string", "maxLength": 40 },
+        "seoTitle": { "type": "string", "maxLength": 160 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "canonicalUrl": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "title", "excerpt", "content", "status", "updatedAt"]
+    },
+    "Page": {
+      "title": "Page",
+      "description": "Editable institutional and legal pages",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "maxLength": 80, "pattern": "^[a-z0-9\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "content": { "type": "string", "maxLength": 25000 },
+        "seoTitle": { "type": "string", "maxLength": 160 },
+        "seoDescription": { "type": "string", "maxLength": 320 },
+        "isPublished": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "title", "content", "isPublished", "updatedAt"]
+    },
+    "Faq": {
+      "title": "Faq",
+      "description": "Frequently asked questions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "question": { "type": "string", "maxLength": 300 },
+        "answer": { "type": "string", "maxLength": 2000 },
+        "scope": { "type": "string", "maxLength": 80 },
+        "order": { "type": "number" },
+        "isPublished": { "type": "boolean" }
+      },
+      "required": ["id", "question", "answer", "scope", "order", "isPublished"]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global site identity, contact, and SEO defaults",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "maxLength": 80 },
+        "domain": { "type": "string", "maxLength": 120 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "contactEmail": { "type": "string", "maxLength": 180 },
+        "defaultSeoTitle": { "type": "string", "maxLength": 160 },
+        "defaultSeoDescription": { "type": "string", "maxLength": 320 },
+        "robotsTxt": { "type": "string", "maxLength": 2000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brandName", "domain", "tagline", "updatedAt"]
+    },
+    "AdsenseSettings": {
+      "title": "AdsenseSettings",
+      "description": "Google AdSense configuration controlled from CMS",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "approved": { "type": "boolean" },
+        "publisherId": { "type": "string", "maxLength": 64 },
+        "homepageEnabled": { "type": "boolean" },
+        "homepageSlotId": { "type": "string", "maxLength": 64 },
+        "categoryEnabled": { "type": "boolean" },
+        "categorySlotId": { "type": "string", "maxLength": 64 },
+        "toolEnabled": { "type": "boolean" },
+        "toolSlotId": { "type": "string", "maxLength": 64 },
+        "blogEnabled": { "type": "boolean" },
+        "blogSlotId": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enabled", "approved", "updatedAt"]
+    },
+    "NavigationItem": {
+      "title": "NavigationItem",
+      "description": "Header and footer navigation link",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "maxLength": 60 },
+        "path": { "type": "string", "maxLength": 200 },
+        "location": { "type": "string", "enum": ["header", "footer_main", "footer_legal"] },
+        "order": { "type": "number" },
+        "isVisible": { "type": "boolean" }
+      },
+      "required": ["id", "label", "path", "location", "order", "isVisible"]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Uploaded or registered media asset metadata",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "url": { "type": "string", "maxLength": 600 },
+        "altText": { "type": "string", "maxLength": 220 },
+        "mimeType": { "type": "string", "maxLength": 80 },
+        "uploadedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "url", "altText", "uploadedBy", "createdAt"]
+    },
+    "AnalyticsSettings": {
+      "title": "AnalyticsSettings",
+      "description": "Privacy-conscious analytics settings",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "gaMeasurementId": { "type": "string", "maxLength": 40 },
+        "anonymizeIp": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["enabled", "anonymizeIp", "updatedAt"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Public contact form inquiry isolated for admin review",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "subject": { "type": "string", "maxLength": 180 },
+        "message": { "type": "string", "maxLength": 3000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "email", "subject", "message", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": { "schema": { "$ref": "#/entities/AdminUser" }, "description": "Authorized CMS admins" },
+    "/categories/{categoryId}": { "schema": { "$ref": "#/entities/Category" }, "description": "Tool categories" },
+    "/tools/{toolId}": { "schema": { "$ref": "#/entities/Tool" }, "description": "Tool metadata and SEO" },
+    "/articles/{articleId}": { "schema": { "$ref": "#/entities/Article" }, "description": "Blog articles" },
+    "/pages/{pageId}": { "schema": { "$ref": "#/entities/Page" }, "description": "Editable trust and legal pages" },
+    "/faqs/{faqId}": { "schema": { "$ref": "#/entities/Faq" }, "description": "Frequently asked questions" },
+    "/site_settings/{settingId}": { "schema": { "$ref": "#/entities/SiteSettings" }, "description": "Global site settings" },
+    "/adsense_settings/{settingId}": { "schema": { "$ref": "#/entities/AdsenseSettings" }, "description": "Google AdSense config" },
+    "/navigation/{navId}": { "schema": { "$ref": "#/entities/NavigationItem" }, "description": "Menu navigation items" },
+    "/media/{mediaId}": { "schema": { "$ref": "#/entities/MediaItem" }, "description": "Media library metadata" },
+    "/analytics_settings/{settingId}": { "schema": { "$ref": "#/entities/AnalyticsSettings" }, "description": "Analytics settings" },
+    "/contact_messages/{messageId}": { "schema": { "$ref": "#/entities/ContactMessage" }, "description": "Private contact messages readable only by admins" }
+  }
+}
